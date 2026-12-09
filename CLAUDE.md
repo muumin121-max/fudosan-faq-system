@@ -60,3 +60,18 @@ devtool: clasp（ローカルでのコード管理・Git連携）
 
 - Google Sheetsのセル上限は2026年9月に2,000万セルへ拡大済み。40棟×FAQ数千件規模では容量面の問題は発生しない
 - 他社事例から、「担当者任せ」の更新運用は情報の陳腐化・属人化を招きやすいと分かっている。FAQ行の「最終更新日・更新者」列を活用し、定期的な見直しルールを運用に組み込む
+
+## CI/CD設定
+
+### ブランチ戦略
+- `main`: 安定版
+- `develop`: 開発統合ブランチ
+- 機能追加は `feature/*` ブランチで行い、`develop` へPRする
+
+### GitHub Actions（`.github/workflows/ci.yml`）
+- 現時点では ESLint による静的チェックのみ（本プロジェクトはGAS/claspベースでTypeScriptビルドは無いため）
+- claspを使ったデプロイのCI化はPhase 12（CI/CD構築）で別途対応する
+
+### リポジトリ
+- URL: https://github.com/muumin121-max/fudosan-faq-system
+- 公開設定: Public

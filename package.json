@@ -1,0 +1,10 @@
+{
+  "name": "fudosan-faq-system",
+  "private": true,
+  "scripts": {
+    "lint": "eslint . --ext .js --no-error-on-unmatched-pattern"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  }
+}
