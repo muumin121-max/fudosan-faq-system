@@ -11,12 +11,47 @@
 
     function init() {
       bindTabs();
+      bindStaffNameInput();
       bindSearchTab();
       bindManageTab();
       loadProperties();
     }
 
     // ---------- 共通 ----------
+
+    function bindStaffNameInput() {
+      var input = document.getElementById('staff-name-input');
+      input.value = getStoredStaffName_();
+      input.addEventListener('input', function () {
+        storeStaffName_(input.value);
+      });
+    }
+
+    function getStoredStaffName_() {
+      try {
+        return localStorage.getItem('staffName') || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function storeStaffName_(name) {
+      try {
+        localStorage.setItem('staffName', name);
+      } catch (e) {
+        // ブラウザの制限等で保存できない場合は無視する（入力自体は維持される）
+      }
+    }
+
+    function requireStaffName() {
+      var name = document.getElementById('staff-name-input').value.trim();
+      if (!name) {
+        showBanner('あなたの名前を入力してください', 'error');
+        document.getElementById('staff-name-input').focus();
+        return null;
+      }
+      return name;
+    }
 
     function bindTabs() {
       document.querySelectorAll('.tab-button').forEach(function (button) {
@@ -155,9 +190,13 @@
       if (!state.selectedFaq) {
         return;
       }
+      var staffName = requireStaffName();
+      if (!staffName) {
+        return;
+      }
       var text = state.selectedFaq['回答テンプレート'];
       copyTextToClipboard(text).then(function () {
-        recordHistoryForSelectedFaq();
+        recordHistoryForSelectedFaq(staffName);
       }).catch(showError);
     }
 
@@ -186,7 +225,7 @@
       });
     }
 
-    function recordHistoryForSelectedFaq() {
+    function recordHistoryForSelectedFaq(staffName) {
       var propertyId = document.getElementById('property-select').value;
       var faqId = state.selectedFaq['FAQID'];
       google.script.run
@@ -194,7 +233,7 @@
           showBanner('コピーしました（履歴に記録しました）', 'success');
         })
         .withFailureHandler(showError)
-        .apiRecordHistory(propertyId, faqId);
+        .apiRecordHistory(propertyId, faqId, staffName);
     }
 
     // ---------- 履歴・FAQ管理タブ ----------
@@ -377,6 +416,10 @@
 
     function onFaqFormSubmit(event) {
       event.preventDefault();
+      var staffName = requireStaffName();
+      if (!staffName) {
+        return;
+      }
       var faqId = document.getElementById('faq-form-id').value;
       var input = {
         '物件ID': document.getElementById('faq-form-property').value,
@@ -391,10 +434,10 @@
       };
       if (faqId) {
         google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
-          .apiUpdateFaq(faqId, input);
+          .apiUpdateFaq(faqId, input, staffName);
       } else {
         google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
-          .apiCreateFaq(input);
+          .apiCreateFaq(input, staffName);
       }
     }
 

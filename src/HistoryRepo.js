@@ -34,11 +34,11 @@ function matchesHistoryFilter_(entry, filter) {
   return true;
 }
 
-function recordHistory(propertyId, faqId, staffEmail) {
+function recordHistory(propertyId, faqId, staffName) {
   var record = {
     '履歴ID': Utilities.getUuid(),
     '日時': new Date(),
-    '担当者': staffEmail,
+    '担当者': staffName,
     '物件ID': propertyId,
     'FAQID': faqId
   };

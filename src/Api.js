@@ -3,10 +3,6 @@
  * 書き込みはすべてwithLockで同時更新を制御する。
  */
 
-function apiGetCurrentUserEmail() {
-  return Session.getActiveUser().getEmail();
-}
-
 function apiListProperties() {
   return listProperties();
 }
@@ -18,12 +14,12 @@ function apiSearchFaqs(propertyId, keyword) {
   return searchFaqs(propertyId, trimInput_(keyword));
 }
 
-function apiRecordHistory(propertyId, faqId) {
+function apiRecordHistory(propertyId, faqId, staffName) {
   requireValue_(propertyId, '物件ID');
   requireValue_(faqId, 'FAQID');
-  var staffEmail = apiGetCurrentUserEmail();
+  requireValue_(staffName, '担当者名');
   return withLock(function () {
-    return recordHistory(propertyId, faqId, staffEmail);
+    return recordHistory(propertyId, faqId, trimInput_(staffName));
   });
 }
 
@@ -53,23 +49,23 @@ function apiDeleteProperty(propertyId) {
   });
 }
 
-function apiCreateFaq(input) {
+function apiCreateFaq(input, updatedByName) {
   requireValue_(input && input['物件ID'], '物件ID');
   requireValue_(input && input['質問文'], '質問文');
   requireValue_(input && input['回答テンプレート'], '回答テンプレート');
-  var updatedBy = apiGetCurrentUserEmail();
+  requireValue_(updatedByName, '更新者名');
   return withLock(function () {
-    return createFaq(sanitizeFaqInput_(input), updatedBy);
+    return createFaq(sanitizeFaqInput_(input), trimInput_(updatedByName));
   });
 }
 
-function apiUpdateFaq(faqId, input) {
+function apiUpdateFaq(faqId, input, updatedByName) {
   requireValue_(faqId, 'FAQID');
   requireValue_(input && input['質問文'], '質問文');
   requireValue_(input && input['回答テンプレート'], '回答テンプレート');
-  var updatedBy = apiGetCurrentUserEmail();
+  requireValue_(updatedByName, '更新者名');
   return withLock(function () {
-    return updateFaq(faqId, sanitizeFaqInput_(input), updatedBy);
+    return updateFaq(faqId, sanitizeFaqInput_(input), trimInput_(updatedByName));
   });
 }
 
