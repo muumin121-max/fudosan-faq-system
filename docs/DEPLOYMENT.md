@@ -8,7 +8,7 @@
 
 - GASスクリプト: https://script.google.com/d/1_55HrTggbwZU734nEghfBOIrrH36gykGUScD2y07dANgZgPQR93rUUiZ/edit
 - 紐づくスプレッドシート（物件マスタ／FAQマスタ／履歴）: https://docs.google.com/spreadsheets/d/1S_cO_Vu3ZWfYWNdRcp_CqSNAGcgAq-k5vVbZPvHfpdE/edit
-- WebアプリURL（Googleアカウントを持つ全員に公開）: https://script.google.com/macros/s/AKfycbwnYKPvMUlz_MFo-lkcLDICOKVGtzY_tQW-PxcWq-QlmsOjRpNBSGf4IJkM8_JYhkD-7A/exec
+- WebアプリURL（全員公開・ログイン不要）: https://script.google.com/macros/s/AKfycbwnYKPvMUlz_MFo-lkcLDICOKVGtzY_tQW-PxcWq-QlmsOjRpNBSGf4IJkM8_JYhkD-7A/exec
 - デプロイ方式: `clasp create --type sheets`でスプレッドシートにコンテナバインドしたスクリプトとして作成（`SpreadsheetApp.getActiveSpreadsheet()`が機能する構成）
 
 ## 1. claspセットアップ（初回のみ・ユーザー自身の操作）
@@ -46,9 +46,9 @@ npx clasp push
 
 ## 5. Webアプリとして公開（ユーザーの明示的な承認が必要）
 
-アクセス設定（`executeAs: USER_ACCESSING` / `access: ANYONE`＝Googleアカウントを持つ全員）は`src/appsscript.json`に定義済みのため、公開前に関係者の承認を得たうえで以下を実行すればよい。
+アクセス設定（`executeAs: USER_DEPLOYING`＝自分 / `access: ANYONE_ANONYMOUS`＝全員・ログイン不要）は`src/appsscript.json`に定義済みのため、公開前に関係者の承認を得たうえで以下を実行すればよい。
 
-※個人のGmailアカウントで運用しているためGoogle Workspaceドメインが存在せず、「組織内のユーザーのみ」（`DOMAIN`）は選択できない（GASエディタ上の「デプロイを管理」でも選択肢は「自分のみ」と「Googleアカウントを持つ全員」の2つのみ）。appsscript.jsonに`DOMAIN`を指定していても、実際のデプロイでは実質「自分のみ」にフォールバックしていたため、2026-12-11にクライアントからのスタッフアクセス不可報告を受けて「Googleアカウントを持つ全員」へ変更した。
+※`executeAs`が`USER_ACCESSING`（アクセスしているユーザー）のままだと、匿名ユーザーには実行主体となるGoogleアカウントが存在しないため「全員（ログイン不要）」は選択できない（GASの仕様上の制約）。2026-12-11、クライアントの要望でGoogleアカウント不要の完全公開に変更するため、`executeAs`を`USER_DEPLOYING`（自分）に変更し、常に開発者アカウントの権限でスプレッドシートを読み書きする構成にした（コードがアクセスしている人のGoogleアカウント情報に依存していないことを確認済み）。
 
 ```bash
 npx clasp deploy --description "変更内容の説明"
