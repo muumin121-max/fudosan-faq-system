@@ -54,7 +54,18 @@ npx clasp deploy --description "変更内容の説明"
 
 既存デプロイのURLを維持したまま更新したい場合は `npx clasp deployments` でデプロイID一覧を確認し、`npx clasp deploy --deploymentId <ID> --description "..."` で同じデプロイを更新する。
 
-## 6. 運用上の注意
+## 6. CI/CD（mainへのpush時に自動clasp push）
+
+`.github/workflows/clasp-push.yml` が、`main`ブランチへのpush時に自動で`clasp push`を実行し、GASプロジェクトのHEADにコードを反映する。これは公開中のWebアプリ（バージョン固定のデプロイ）には影響しない。実際の公開内容を更新するには、引き続き手動で`npx clasp deploy`を実行する。
+
+GitHub Secretsに以下を登録済み（リポジトリ: `muumin121-max/fudosan-faq-system`）：
+
+- `CLASP_SCRIPT_ID`: GASスクリプトID
+- `CLASP_CREDENTIALS`: `~/.clasprc.json`の内容（clasp loginのOAuthトークン）
+
+`CLASP_CREDENTIALS`はGoogleアカウントへのアクセス権を持つ認証情報のため、不要になった場合や漏洩の懸念がある場合は、`npx clasp logout`→再`clasp login`で再発行し、GitHub Secretsも更新すること。
+
+## 7. 運用上の注意
 
 - コードを変更したら `npx clasp push` → 既存デプロイの「デプロイを管理」→ 対象デプロイを「編集」→ 新しいバージョンを選んで更新する（URLを変えずに更新する場合）。
 - 履歴シートは追記専用。肥大化した場合は月次/年次でアーカイブ用スプレッドシートに移す。

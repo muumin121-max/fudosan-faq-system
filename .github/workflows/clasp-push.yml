@@ -1,0 +1,39 @@
+name: Clasp Push
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: clasp-push-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+
+      - name: clasp認証情報を復元
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+        run: |
+          printf '%s' "$CLASP_CREDENTIALS" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+
+      - name: .clasp.jsonを生成
+        env:
+          CLASP_SCRIPT_ID: ${{ secrets.CLASP_SCRIPT_ID }}
+        run: |
+          printf '{\n  "scriptId": "%s",\n  "rootDir": "src"\n}\n' "$CLASP_SCRIPT_ID" > .clasp.json
+
+      - name: GASプロジェクトへpush（HEAD更新のみ・公開中のWebアプリには影響しない）
+        run: npx clasp push --force
