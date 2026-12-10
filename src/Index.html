@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <h1>物件別FAQ検索・返信文作成システム</h1>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <div class="tabs">
+    <button class="tab-button active" data-tab="search">検索・返信作成</button>
+    <button class="tab-button" data-tab="manage">履歴・FAQ管理</button>
+  </div>
+
+  <div id="tab-search" class="tab-panel active">
+    <?!= include('SearchTab'); ?>
+  </div>
+
+  <div id="tab-manage" class="tab-panel">
+    <?!= include('ManageTab'); ?>
+  </div>
+
+  <textarea id="copy-source" class="hidden" aria-hidden="true"></textarea>
+
+  <?!= include('Scripts'); ?>
+</body>
+</html>

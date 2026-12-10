@@ -2,9 +2,14 @@
   "name": "fudosan-faq-system",
   "private": true,
   "scripts": {
-    "lint": "eslint . --ext .js --no-error-on-unmatched-pattern"
+    "lint": "eslint . --ext .js --no-error-on-unmatched-pattern",
+    "clasp:login": "clasp login",
+    "clasp:create": "clasp create --type sheets --rootDir src",
+    "clasp:push": "clasp push",
+    "clasp:open": "clasp open"
   },
   "devDependencies": {
+    "@google/clasp": "^3.0.0",
     "eslint": "^8.57.0"
   }
 }

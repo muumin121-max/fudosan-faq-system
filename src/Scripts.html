@@ -1,0 +1,408 @@
+<script>
+  (function () {
+    'use strict';
+
+    var state = {
+      properties: [],
+      selectedFaq: null
+    };
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    function init() {
+      bindTabs();
+      bindSearchTab();
+      bindManageTab();
+      loadProperties();
+    }
+
+    // ---------- 共通 ----------
+
+    function bindTabs() {
+      document.querySelectorAll('.tab-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          activateTab(button.dataset.tab);
+        });
+      });
+      document.querySelectorAll('.sub-tab-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          activateSubTab(button.dataset.subtab);
+        });
+      });
+    }
+
+    function activateTab(tabName) {
+      document.querySelectorAll('.tab-button').forEach(function (button) {
+        button.classList.toggle('active', button.dataset.tab === tabName);
+      });
+      document.getElementById('tab-search').classList.toggle('active', tabName === 'search');
+      document.getElementById('tab-manage').classList.toggle('active', tabName === 'manage');
+      if (tabName === 'manage') {
+        refreshManageData();
+      }
+    }
+
+    function activateSubTab(subtabName) {
+      document.querySelectorAll('.sub-tab-button').forEach(function (button) {
+        button.classList.toggle('active', button.dataset.subtab === subtabName);
+      });
+      ['history', 'properties', 'faqs'].forEach(function (name) {
+        document.getElementById('subtab-' + name).classList.toggle('active', name === subtabName);
+      });
+    }
+
+    function showBanner(message, type) {
+      var banner = document.getElementById('banner');
+      banner.textContent = message;
+      banner.className = 'banner ' + type;
+      banner.classList.remove('hidden');
+      window.setTimeout(function () {
+        banner.classList.add('hidden');
+      }, 4000);
+    }
+
+    function showError(error) {
+      var message = (error && error.message) ? error.message : String(error);
+      showBanner(message, 'error');
+    }
+
+    function clearChildren(element) {
+      while (element.firstChild) {
+        element.removeChild(element.firstChild);
+      }
+    }
+
+    function loadProperties() {
+      google.script.run.withSuccessHandler(onPropertiesLoaded).withFailureHandler(showError).apiListProperties();
+    }
+
+    function onPropertiesLoaded(properties) {
+      state.properties = properties;
+      fillPropertySelect(document.getElementById('property-select'), properties, '物件を選択してください');
+      fillPropertySelect(document.getElementById('history-property-filter'), properties, 'すべて');
+      fillPropertySelect(document.getElementById('faq-form-property'), properties, '物件を選択してください');
+    }
+
+    function fillPropertySelect(select, properties, placeholderText) {
+      var currentValue = select.value;
+      clearChildren(select);
+      var placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = placeholderText;
+      select.appendChild(placeholder);
+      properties.forEach(function (property) {
+        var option = document.createElement('option');
+        option.value = property['物件ID'];
+        option.textContent = property['物件ID'] + '：' + property['物件名'];
+        select.appendChild(option);
+      });
+      select.value = currentValue;
+    }
+
+    // ---------- 検索・返信作成タブ ----------
+
+    function bindSearchTab() {
+      document.getElementById('property-select').addEventListener('change', runFaqSearch);
+      document.getElementById('keyword-input').addEventListener('input', runFaqSearch);
+      document.getElementById('copy-button').addEventListener('click', onCopyButtonClick);
+    }
+
+    function runFaqSearch() {
+      var propertyId = document.getElementById('property-select').value;
+      var keyword = document.getElementById('keyword-input').value;
+      resetSelectedFaq();
+      if (!propertyId) {
+        renderFaqList([]);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(renderFaqList)
+        .withFailureHandler(showError)
+        .apiSearchFaqs(propertyId, keyword);
+    }
+
+    function renderFaqList(faqs) {
+      var list = document.getElementById('faq-list');
+      clearChildren(list);
+      faqs.forEach(function (faq) {
+        var item = document.createElement('li');
+        item.textContent = faq['質問文'];
+        item.dataset.faqId = faq['FAQID'];
+        item.addEventListener('click', function () {
+          selectFaq(faq, item);
+        });
+        list.appendChild(item);
+      });
+    }
+
+    function selectFaq(faq, item) {
+      document.querySelectorAll('#faq-list li').forEach(function (li) {
+        li.classList.remove('selected');
+      });
+      item.classList.add('selected');
+      state.selectedFaq = faq;
+      document.getElementById('template-box').textContent = faq['回答テンプレート'];
+      document.getElementById('copy-button').disabled = false;
+    }
+
+    function resetSelectedFaq() {
+      state.selectedFaq = null;
+      document.getElementById('template-box').textContent = '物件とFAQを選択してください';
+      document.getElementById('copy-button').disabled = true;
+    }
+
+    function onCopyButtonClick() {
+      if (!state.selectedFaq) {
+        return;
+      }
+      var text = state.selectedFaq['回答テンプレート'];
+      copyTextToClipboard(text).then(function () {
+        recordHistoryForSelectedFaq();
+      }).catch(showError);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(function () {
+          return copyWithExecCommandFallback(text);
+        });
+      }
+      return copyWithExecCommandFallback(text);
+    }
+
+    function copyWithExecCommandFallback(text) {
+      return new Promise(function (resolve, reject) {
+        var textarea = document.getElementById('copy-source');
+        textarea.value = text;
+        textarea.classList.remove('hidden');
+        textarea.select();
+        var succeeded = document.execCommand('copy');
+        textarea.classList.add('hidden');
+        if (succeeded) {
+          resolve();
+        } else {
+          reject(new Error('コピーに失敗しました。手動でコピーしてください。'));
+        }
+      });
+    }
+
+    function recordHistoryForSelectedFaq() {
+      var propertyId = document.getElementById('property-select').value;
+      var faqId = state.selectedFaq['FAQID'];
+      google.script.run
+        .withSuccessHandler(function () {
+          showBanner('コピーしました（履歴に記録しました）', 'success');
+        })
+        .withFailureHandler(showError)
+        .apiRecordHistory(propertyId, faqId);
+    }
+
+    // ---------- 履歴・FAQ管理タブ ----------
+
+    function bindManageTab() {
+      document.getElementById('history-property-filter').addEventListener('change', loadHistory);
+      document.getElementById('property-form').addEventListener('submit', onPropertyFormSubmit);
+      document.getElementById('property-form-reset').addEventListener('click', resetPropertyForm);
+      document.getElementById('faq-form').addEventListener('submit', onFaqFormSubmit);
+      document.getElementById('faq-form-reset').addEventListener('click', resetFaqForm);
+    }
+
+    function refreshManageData() {
+      loadHistory();
+      loadPropertyTable();
+      loadFaqTable();
+    }
+
+    function loadHistory() {
+      var propertyId = document.getElementById('history-property-filter').value;
+      var filter = propertyId ? { propertyId: propertyId } : {};
+      google.script.run.withSuccessHandler(renderHistoryTable).withFailureHandler(showError).apiListHistory(filter);
+    }
+
+    function renderHistoryTable(entries) {
+      var tbody = document.querySelector('#history-table tbody');
+      clearChildren(tbody);
+      entries.forEach(function (entry) {
+        var row = document.createElement('tr');
+        appendCell(row, formatDateTime(entry['日時']));
+        appendCell(row, entry['担当者']);
+        appendCell(row, entry['物件ID']);
+        appendCell(row, entry['FAQID']);
+        tbody.appendChild(row);
+      });
+    }
+
+    function formatDateTime(value) {
+      var date = new Date(value);
+      return isNaN(date.getTime()) ? String(value) : date.toLocaleString('ja-JP');
+    }
+
+    function appendCell(row, text) {
+      var cell = document.createElement('td');
+      cell.textContent = text === undefined || text === null ? '' : text;
+      row.appendChild(cell);
+    }
+
+    // ---------- 物件マスタ編集 ----------
+
+    function loadPropertyTable() {
+      google.script.run.withSuccessHandler(renderPropertyTable).withFailureHandler(showError).apiListProperties();
+    }
+
+    function renderPropertyTable(properties) {
+      var tbody = document.querySelector('#property-table tbody');
+      clearChildren(tbody);
+      properties.forEach(function (property) {
+        var row = document.createElement('tr');
+        appendCell(row, property['物件ID']);
+        appendCell(row, property['物件名']);
+        appendCell(row, property['住所']);
+        appendCell(row, property['管理担当者']);
+        row.appendChild(buildRowActions(property, startEditProperty, deletePropertyRow));
+        tbody.appendChild(row);
+      });
+    }
+
+    function buildRowActions(record, onEdit, onDelete) {
+      var cell = document.createElement('td');
+      var editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'secondary';
+      editButton.textContent = '編集';
+      editButton.addEventListener('click', function () {
+        onEdit(record);
+      });
+      var deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'danger';
+      deleteButton.textContent = '削除';
+      deleteButton.addEventListener('click', function () {
+        onDelete(record);
+      });
+      cell.appendChild(editButton);
+      cell.appendChild(deleteButton);
+      return cell;
+    }
+
+    function startEditProperty(property) {
+      document.getElementById('property-form-id').value = property['物件ID'];
+      document.getElementById('property-form-name').value = property['物件名'];
+      document.getElementById('property-form-address').value = property['住所'];
+      document.getElementById('property-form-manager').value = property['管理担当者'];
+    }
+
+    function resetPropertyForm() {
+      document.getElementById('property-form').reset();
+      document.getElementById('property-form-id').value = '';
+    }
+
+    function onPropertyFormSubmit(event) {
+      event.preventDefault();
+      var propertyId = document.getElementById('property-form-id').value;
+      var input = {
+        '物件名': document.getElementById('property-form-name').value,
+        '住所': document.getElementById('property-form-address').value,
+        '管理担当者': document.getElementById('property-form-manager').value
+      };
+      var successHandler = function () {
+        showBanner('物件を保存しました', 'success');
+        resetPropertyForm();
+        loadPropertyTable();
+        loadProperties();
+      };
+      if (propertyId) {
+        google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
+          .apiUpdateProperty(propertyId, input);
+      } else {
+        google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
+          .apiCreateProperty(input);
+      }
+    }
+
+    function deletePropertyRow(property) {
+      google.script.run.withSuccessHandler(function () {
+        showBanner('物件を削除しました', 'success');
+        loadPropertyTable();
+        loadProperties();
+      }).withFailureHandler(showError).apiDeleteProperty(property['物件ID']);
+    }
+
+    // ---------- FAQマスタ編集 ----------
+
+    function loadFaqTable() {
+      renderFaqTable();
+    }
+
+    function renderFaqTable() {
+      Promise.all(state.properties.map(function (property) {
+        return new Promise(function (resolve) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(showError)
+            .apiSearchFaqs(property['物件ID'], '');
+        });
+      })).then(function (faqLists) {
+        renderFaqRows([].concat.apply([], faqLists));
+      });
+    }
+
+    function renderFaqRows(faqs) {
+      var tbody = document.querySelector('#faq-table tbody');
+      clearChildren(tbody);
+      faqs.forEach(function (faq) {
+        var row = document.createElement('tr');
+        appendCell(row, faq['FAQID']);
+        appendCell(row, faq['物件ID']);
+        appendCell(row, faq['カテゴリ']);
+        appendCell(row, faq['質問文']);
+        appendCell(row, formatDateTime(faq['最終更新日']));
+        appendCell(row, faq['更新者']);
+        row.appendChild(buildRowActions(faq, startEditFaq, deleteFaqRow));
+        tbody.appendChild(row);
+      });
+    }
+
+    function startEditFaq(faq) {
+      document.getElementById('faq-form-id').value = faq['FAQID'];
+      document.getElementById('faq-form-property').value = faq['物件ID'];
+      document.getElementById('faq-form-category').value = faq['カテゴリ'];
+      document.getElementById('faq-form-question').value = faq['質問文'];
+      document.getElementById('faq-form-answer').value = faq['回答テンプレート'];
+    }
+
+    function resetFaqForm() {
+      document.getElementById('faq-form').reset();
+      document.getElementById('faq-form-id').value = '';
+    }
+
+    function onFaqFormSubmit(event) {
+      event.preventDefault();
+      var faqId = document.getElementById('faq-form-id').value;
+      var input = {
+        '物件ID': document.getElementById('faq-form-property').value,
+        'カテゴリ': document.getElementById('faq-form-category').value,
+        '質問文': document.getElementById('faq-form-question').value,
+        '回答テンプレート': document.getElementById('faq-form-answer').value
+      };
+      var successHandler = function () {
+        showBanner('FAQを保存しました', 'success');
+        resetFaqForm();
+        loadFaqTable();
+      };
+      if (faqId) {
+        google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
+          .apiUpdateFaq(faqId, input);
+      } else {
+        google.script.run.withSuccessHandler(successHandler).withFailureHandler(showError)
+          .apiCreateFaq(input);
+      }
+    }
+
+    function deleteFaqRow(faq) {
+      google.script.run.withSuccessHandler(function () {
+        showBanner('FAQを削除しました', 'success');
+        loadFaqTable();
+      }).withFailureHandler(showError).apiDeleteFaq(faq['FAQID']);
+    }
+  })();
+</script>

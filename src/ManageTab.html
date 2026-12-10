@@ -1,0 +1,101 @@
+<div class="sub-tabs">
+  <button class="sub-tab-button active" data-subtab="history">対応履歴</button>
+  <button class="sub-tab-button" data-subtab="properties">物件マスタ編集</button>
+  <button class="sub-tab-button" data-subtab="faqs">FAQマスタ編集</button>
+</div>
+
+<div id="subtab-history" class="tab-panel active">
+  <div class="field">
+    <label for="history-property-filter">物件で絞り込み</label>
+    <select id="history-property-filter">
+      <option value="">すべて</option>
+    </select>
+  </div>
+  <table id="history-table">
+    <thead>
+      <tr>
+        <th>日時</th>
+        <th>担当者</th>
+        <th>物件ID</th>
+        <th>FAQID</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div id="subtab-properties" class="tab-panel">
+  <table id="property-table">
+    <thead>
+      <tr>
+        <th>物件ID</th>
+        <th>物件名</th>
+        <th>住所</th>
+        <th>管理担当者</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>物件を追加・編集</h2>
+  <form id="property-form">
+    <input type="hidden" id="property-form-id">
+    <div class="field">
+      <label for="property-form-name">物件名</label>
+      <input type="text" id="property-form-name" required>
+    </div>
+    <div class="field">
+      <label for="property-form-address">住所</label>
+      <input type="text" id="property-form-address">
+    </div>
+    <div class="field">
+      <label for="property-form-manager">管理担当者</label>
+      <input type="text" id="property-form-manager">
+    </div>
+    <button type="submit">保存</button>
+    <button type="button" class="secondary" id="property-form-reset">クリア</button>
+  </form>
+</div>
+
+<div id="subtab-faqs" class="tab-panel">
+  <table id="faq-table">
+    <thead>
+      <tr>
+        <th>FAQID</th>
+        <th>物件ID</th>
+        <th>カテゴリ</th>
+        <th>質問文</th>
+        <th>最終更新日</th>
+        <th>更新者</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>FAQを追加・編集</h2>
+  <form id="faq-form">
+    <input type="hidden" id="faq-form-id">
+    <div class="field">
+      <label for="faq-form-property">物件ID</label>
+      <select id="faq-form-property" required>
+        <option value="">物件を選択してください</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="faq-form-category">カテゴリ</label>
+      <input type="text" id="faq-form-category" placeholder="例：ゴミ収集、駐輪場">
+    </div>
+    <div class="field">
+      <label for="faq-form-question">質問文</label>
+      <input type="text" id="faq-form-question" required>
+    </div>
+    <div class="field">
+      <label for="faq-form-answer">回答テンプレート</label>
+      <textarea id="faq-form-answer" rows="4" required></textarea>
+    </div>
+    <button type="submit">保存</button>
+    <button type="button" class="secondary" id="faq-form-reset">クリア</button>
+  </form>
+</div>
