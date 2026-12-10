@@ -9,7 +9,7 @@
 frontend: Google Apps Script HtmlService
 backend: Google Apps Script（doGet/doPost）
 database: Googleスプレッドシート（物件マスタ／FAQマスタ／履歴シート）
-auth: Google Workspaceドメイン制限公開
+auth: Googleアカウントを持つ全員に公開（認証なし運用、個人用Gmailアカウント構成のためドメイン制限は使用不可）
 devtool: clasp（ローカルでのコード管理・Git連携）
 ```
 
@@ -46,7 +46,7 @@ devtool: clasp（ローカルでのコード管理・Git連携）
 - ユーザーのクリック操作ハンドラ内で直接呼び出し、失敗時は非表示`<textarea>`を選択して`document.execCommand('copy')`にフォールバックする
 
 ### デプロイ・公開設定
-- Webアプリの公開設定は「アクセスできるユーザー: 組織内のユーザーのみ」に固定する
+- Webアプリの公開設定は「アクセスできるユーザー: Google アカウントを持つ全員」に固定する（個人のGmailアカウントで運用しているためGoogle Workspaceドメインが存在せず、「組織内のユーザーのみ」は選択できない。組織外のスタッフも含めて全員がアクセスできるよう2026-12-11にこの設定へ変更した）
 - デプロイはユーザーの明示的な承認を得てから実行する
 
 ### ドキュメント管理
